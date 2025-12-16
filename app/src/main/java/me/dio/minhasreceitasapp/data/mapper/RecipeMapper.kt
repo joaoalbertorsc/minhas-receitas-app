@@ -6,11 +6,13 @@ import me.dio.minhasreceitasapp.domain.model.RecipeDomain
 fun RecipeDomain.toEntity() = RecipeEntity(
     id = id,
     name = name,
-    prepareTime = prepareTime
+    prepareTime = prepareTime,
+    image = image
 )
 
 fun RecipeEntity.toDomain() = RecipeDomain(
     id = id,
     name = name,
-    prepareTime = prepareTime
+    prepareTime = prepareTime,
+    image = image
 )
