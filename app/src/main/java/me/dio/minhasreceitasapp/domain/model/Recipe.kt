@@ -6,4 +6,5 @@ data class Recipe(
     val id: Int = 0,
     val name: String,
     val prepareTime: String,
+    val image: String? = null
 )
