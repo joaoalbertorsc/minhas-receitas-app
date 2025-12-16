@@ -1,10 +1,12 @@
 package me.dio.minhasreceitasapp.presentation.detail
 
+import me.dio.minhasreceitasapp.domain.model.RecipeDomain
 import me.dio.minhasreceitasapp.presentation.model.ItemListModel
 
 interface ItemListState {
     object Loading : ItemListState
     data class Success(
+        val recipe: RecipeDomain,
         val ingredients: List<ItemListModel>,
         val prepareMode: List<ItemListModel>
     ) : ItemListState

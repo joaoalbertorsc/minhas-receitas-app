@@ -4,17 +4,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResultListener
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import me.dio.minhasreceitasapp.R
 import me.dio.minhasreceitasapp.databinding.FragmentFirstBinding
@@ -46,40 +44,39 @@ class FirstFragment : Fragment() {
     }
 
     private fun observeStates() {
-        viewModel.state.observe(viewLifecycleOwner) {
-            when (it) {
-                RecipesState.Loading -> {
-                    binding.pbLoading.isVisible = true
-                }
-                RecipesState.Empty -> {
-                    binding.pbLoading.isVisible = false
-                    //@TODO fazer uma view empty state pra ficar bonito
-                    Toast.makeText(
-                        requireContext(),
-                        "Ops, nao temos nenhuma receita.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-                is RecipesState.Success -> {
-                    binding.pbLoading.isVisible = false
-                    adapter.submitList(it.recipes)
-
-                }
-                is RecipesState.Error -> {
-                    binding.pbLoading.isVisible = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collectLatest {
+                    when (it) {
+                        RecipesState.Loading -> {
+                            binding.pbLoading.isVisible = true
+                            binding.emptyState.isVisible = false
+                        }
+                        RecipesState.Empty -> {
+                            binding.pbLoading.isVisible = false
+                            binding.emptyState.isVisible = true
+                        }
+                        is RecipesState.Success -> {
+                            binding.pbLoading.isVisible = false
+                            binding.emptyState.isVisible = false
+                            adapter.submitList(it.recipes)
+                        }
+                        is RecipesState.Error -> {
+                            binding.pbLoading.isVisible = false
+                            binding.emptyState.isVisible = false
+                        }
+                    }
                 }
             }
         }
     }
-
-
 
     private fun setupListeners() {
         binding.fabInsertRecipe.setOnClickListener {
             showDialog()
         }
 
-        setFragmentResultListener(DialogEditTextFragment.FRAGMENT_RESULT) { requestKey, bundle ->
+        setFragmentResultListener(DialogEditTextFragment.FRAGMENT_RESULT) { _, bundle ->
             val name = bundle.getString(DialogEditTextFragment.EDIT_TEXT_VALUE) ?: ""
             viewModel.insert(name)
         }
@@ -98,17 +95,9 @@ class FirstFragment : Fragment() {
 
     private fun showDialog() {
         DialogEditTextFragment.show(
-            title = getString(R.string.title_new_recipe),
-            placeHolderText = getString(R.string.label_name_recipe),
+            title = getString(R.string.label_new_recipe),
+            placeHolderText = getString(R.string.label_recipe_name),
             fragmentManager = parentFragmentManager
         )
-    }
-
-    fun <T> Flow<T>.observe(owner: LifecycleOwner, observe: (T) -> Unit) {
-        owner.lifecycleScope.launch {
-            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                this@observe.collect(observe)
-            }
-        }
     }
 }

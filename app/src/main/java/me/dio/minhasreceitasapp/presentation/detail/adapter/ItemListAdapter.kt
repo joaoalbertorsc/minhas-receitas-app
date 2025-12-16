@@ -41,8 +41,8 @@ class ItemListAdapter : ListAdapter<ItemListModel, ItemListAdapter.ViewHolder>(D
 
 class DiffCallback : DiffUtil.ItemCallback<ItemListModel>() {
     override fun areItemsTheSame(oldItem: ItemListModel, newItem: ItemListModel) =
-        oldItem == newItem
+        oldItem.id == newItem.id
 
     override fun areContentsTheSame(oldItem: ItemListModel, newItem: ItemListModel) =
-        oldItem.id == newItem.id
+        oldItem == newItem
 }

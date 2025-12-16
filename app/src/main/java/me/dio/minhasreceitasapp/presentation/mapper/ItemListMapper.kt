@@ -6,7 +6,8 @@ import me.dio.minhasreceitasapp.presentation.model.ItemListModel
 
 fun IngredientDomain.toModel() = ItemListModel(
     id = id,
-    name = name
+    name = name,
+    idRecipe = idRecipe
 )
 
 fun List<IngredientDomain>.toModelIngredient() = map {
@@ -15,11 +16,26 @@ fun List<IngredientDomain>.toModelIngredient() = map {
 
 fun PrepareModeDomain.toModel() = ItemListModel(
     id = id,
-    name = name
+    name = name,
+    idRecipe = idRecipe
 )
 
 fun List<PrepareModeDomain>.toModelPrepareMode() = map {
     it.toModel()
 }
 
+fun ItemListModel.toIngredientDomain(): IngredientDomain {
+    return IngredientDomain(
+        id = this.id,
+        name = this.name,
+        idRecipe = this.idRecipe
+    )
+}
 
+fun ItemListModel.toPrepareModeDomain(): PrepareModeDomain {
+    return PrepareModeDomain(
+        id = this.id,
+        name = this.name,
+        idRecipe = this.idRecipe
+    )
+}

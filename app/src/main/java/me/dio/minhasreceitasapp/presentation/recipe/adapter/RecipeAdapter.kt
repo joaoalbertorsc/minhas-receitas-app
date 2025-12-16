@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import coil.load
 import me.dio.minhasreceitasapp.databinding.ItemRecipeBinding
 import me.dio.minhasreceitasapp.domain.model.RecipeDomain
 
@@ -28,6 +29,9 @@ class RecipeAdapter : ListAdapter<RecipeDomain, RecipeAdapter.ViewHolder>(DiffCa
 
         fun bind(item: RecipeDomain) {
             binding.tvTitle.text = item.name
+            binding.ivRecipeImage.load(item.image) {
+                crossfade(true)
+            }
             binding.root.setOnClickListener{
                 click(item)
             }
@@ -36,7 +40,7 @@ class RecipeAdapter : ListAdapter<RecipeDomain, RecipeAdapter.ViewHolder>(DiffCa
 }
 
 class DiffCallback : DiffUtil.ItemCallback<RecipeDomain>() {
-    override fun areItemsTheSame(oldItem: RecipeDomain, newItem: RecipeDomain) = oldItem == newItem
+    override fun areItemsTheSame(oldItem: RecipeDomain, newItem: RecipeDomain) = oldItem.id == newItem.id
     override fun areContentsTheSame(oldItem: RecipeDomain, newItem: RecipeDomain) =
-        oldItem.id == newItem.id
+        oldItem == newItem
 }
