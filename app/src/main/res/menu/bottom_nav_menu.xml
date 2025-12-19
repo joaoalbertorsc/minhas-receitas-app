@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/firstFragment"
+        android:icon="@drawable/ic_menu_recipe"
+        android:title="@string/label_menu_recipes" />
+    <item
+        android:id="@+id/favoritesFragment"
+        android:icon="@drawable/ic_menu_favorite"
+        android:title="@string/label_menu_favorites" />
+</menu>
