@@ -7,12 +7,16 @@ fun RecipeDomain.toEntity() = RecipeEntity(
     id = id,
     name = name,
     prepareTime = prepareTime,
-    image = image
+    image = image,
+    isFavorite = isFavorite,
+    category = category
 )
 
 fun RecipeEntity.toDomain() = RecipeDomain(
     id = id,
     name = name,
     prepareTime = prepareTime,
-    image = image
+    image = image,
+    isFavorite = isFavorite,
+    category = category
 )
