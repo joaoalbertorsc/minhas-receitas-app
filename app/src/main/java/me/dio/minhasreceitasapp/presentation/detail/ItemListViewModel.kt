@@ -21,7 +21,9 @@ import me.dio.minhasreceitasapp.domain.model.PrepareModeDomain
 import me.dio.minhasreceitasapp.domain.model.RecipeDomain
 import me.dio.minhasreceitasapp.domain.usecase.DeleteIngredientUseCase
 import me.dio.minhasreceitasapp.domain.usecase.DeletePrepareModeUseCase
+import me.dio.minhasreceitasapp.domain.usecase.DeleteRecipeUseCase
 import me.dio.minhasreceitasapp.domain.usecase.GetRecipeWithIngredientsAndPrepareModeUseCase
+import me.dio.minhasreceitasapp.domain.usecase.GetUsedCategoriesUseCase
 import me.dio.minhasreceitasapp.domain.usecase.InsertIngredientsUseCase
 import me.dio.minhasreceitasapp.domain.usecase.InsertPrepareModeUseCase
 import me.dio.minhasreceitasapp.domain.usecase.UpdateIngredientUseCase
@@ -35,14 +37,18 @@ import me.dio.minhasreceitasapp.presentation.model.ItemListModel
 
 class ItemListViewModel(
     private val getRecipeWithIngredientsAndPrepareModeUseCase: GetRecipeWithIngredientsAndPrepareModeUseCase,
+    private val getUsedCategoriesUseCase: GetUsedCategoriesUseCase,
     private val insertIngredientsUseCase: InsertIngredientsUseCase,
     private val insertPrepareModeUseCase: InsertPrepareModeUseCase,
     private val deleteIngredientUseCase: DeleteIngredientUseCase,
     private val updateIngredientUseCase: UpdateIngredientUseCase,
     private val updatePrepareModeUseCase: UpdatePrepareModeUseCase,
     private val deletePrepareModeUseCase: DeletePrepareModeUseCase,
-    private val updateRecipeUseCase: UpdateRecipeUseCase
+    private val updateRecipeUseCase: UpdateRecipeUseCase,
+    private val deleteRecipeUseCase: DeleteRecipeUseCase
 ) : ViewModel() {
+
+    val allCategories: LiveData<List<String>> = getUsedCategoriesUseCase().asLiveData()
 
     fun getRecipeWithIngredientsAndPrepareMode(idRecipe: Int): LiveData<ItemListState> {
         return getRecipeWithIngredientsAndPrepareModeUseCase(idRecipe)
@@ -65,8 +71,16 @@ class ItemListViewModel(
         updateRecipeUseCase(recipe.copy(name = newName.replaceFirstChar { it.uppercase() }))
     }
 
+    fun updateRecipeCategory(recipe: RecipeDomain, newCategory: String) = viewModelScope.launch {
+        updateRecipeUseCase(recipe.copy(category = newCategory.replaceFirstChar { it.uppercase() }))
+    }
+
     fun updateRecipeImage(recipe: RecipeDomain, imageUri: Uri) = viewModelScope.launch {
         updateRecipeUseCase(recipe.copy(image = imageUri.toString()))
+    }
+
+    fun deleteRecipe(recipe: RecipeDomain) = viewModelScope.launch {
+        deleteRecipeUseCase(recipe)
     }
 
     fun insertIngredientsOrPrepareMode(
@@ -119,13 +133,15 @@ class ItemListViewModel(
                 getRecipeWithIngredientsAndPrepareModeUseCase = GetRecipeWithIngredientsAndPrepareModeUseCase(
                     repository
                 ),
+                getUsedCategoriesUseCase = GetUsedCategoriesUseCase(repository),
                 insertIngredientsUseCase = InsertIngredientsUseCase(repository),
                 insertPrepareModeUseCase = InsertPrepareModeUseCase(repository),
                 deleteIngredientUseCase = DeleteIngredientUseCase(repository),
                 updateIngredientUseCase = UpdateIngredientUseCase(repository),
                 updatePrepareModeUseCase = UpdatePrepareModeUseCase(repository),
                 deletePrepareModeUseCase = DeletePrepareModeUseCase(repository),
-                updateRecipeUseCase = UpdateRecipeUseCase(repository)
+                updateRecipeUseCase = UpdateRecipeUseCase(repository),
+                deleteRecipeUseCase = DeleteRecipeUseCase(repository)
             ) as T
         }
     }

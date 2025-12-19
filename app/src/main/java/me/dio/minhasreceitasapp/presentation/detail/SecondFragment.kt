@@ -1,8 +1,6 @@
 package me.dio.minhasreceitasapp.presentation.detail
 
-import android.app.AlertDialog
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -18,9 +16,11 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResultListener
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.ConcatAdapter
 import coil.load
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import me.dio.minhasreceitasapp.R
 import me.dio.minhasreceitasapp.databinding.FragmentSecondBinding
@@ -44,9 +44,13 @@ class SecondFragment : Fragment() {
     private lateinit var pickMedia: ActivityResultLauncher<PickVisualMediaRequest>
 
     private var typeInsert = ""
-    private var isEditingRecipeName = false
     private var itemToEdit: ItemListModel? = null
     private var recipe: RecipeDomain? = null
+
+    companion object {
+        const val EDIT_NAME_KEY = "EDIT_NAME_KEY"
+        const val INSERT_ITEM_KEY = "INSERT_ITEM_KEY"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,9 +58,7 @@ class SecondFragment : Fragment() {
             if (uri != null) {
                 val flag = Intent.FLAG_GRANT_READ_URI_PERMISSION
                 requireContext().contentResolver.takePersistableUriPermission(uri, flag)
-                recipe?.let {
-                    viewModel.updateRecipeImage(it, uri)
-                }
+                recipe?.let { viewModel.updateRecipeImage(it, uri) }
             }
         }
     }
@@ -88,13 +90,32 @@ class SecondFragment : Fragment() {
                 showEditOptionsDialog()
                 true
             }
+            R.id.action_delete -> {
+                showDeleteConfirmationDialog()
+                true
+            }
             else -> super.onOptionsItemSelected(item)
         }
     }
 
+    private fun showDeleteConfirmationDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.title_delete_confirmation))
+            .setMessage(getString(R.string.message_delete_confirmation))
+            .setNeutralButton(getString(R.string.label_cancel)) { dialog, _ -> dialog.dismiss() }
+            .setPositiveButton(getString(R.string.label_confirm)) { dialog, _ ->
+                recipe?.let {
+                    viewModel.deleteRecipe(it)
+                    findNavController().popBackStack()
+                }
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     private fun showEditOptionsDialog() {
-        val options = arrayOf("Alterar nome", "Alterar imagem")
-        AlertDialog.Builder(requireContext())
+        val options = arrayOf(getString(R.string.label_recipe_name), "Alterar imagem")
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("O que você deseja editar?")
             .setItems(options) { _, which ->
                 when (which) {
@@ -107,54 +128,74 @@ class SecondFragment : Fragment() {
 
     private fun showEditRecipeNameDialog() {
         recipe?.let {
-            isEditingRecipeName = true
             DialogEditTextFragment.show(
                 title = getString(R.string.label_recipe_name),
                 placeHolderText = getString(R.string.label_recipe_name),
                 value = it.name,
+                requestKey = EDIT_NAME_KEY,
                 fragmentManager = parentFragmentManager
             )
         }
     }
 
     private fun setupListeners() {
-        setFragmentResultListener(DialogEditTextFragment.FRAGMENT_RESULT) { _, bundle ->
-            val name = bundle.getString(DialogEditTextFragment.EDIT_TEXT_VALUE) ?: ""
+        binding.btnEditCategory.setOnClickListener {
+            DialogCategorySelectorFragment.show(childFragmentManager)
+        }
 
-            if (isEditingRecipeName) {
-                recipe?.let { viewModel.updateRecipeName(it, name) }
-                isEditingRecipeName = false
-            } else if (itemToEdit != null) {
+        childFragmentManager.setFragmentResultListener(DialogCategorySelectorFragment.SELECT_CATEGORY_RESULT, this) { _, bundle ->
+            val category = bundle.getString(DialogCategorySelectorFragment.SELECTED_CATEGORY) ?: ""
+            if (category.isNotEmpty()) {
+                recipe?.let { viewModel.updateRecipeCategory(it, category) }
+            }
+        }
+
+        setFragmentResultListener(EDIT_NAME_KEY) { _, bundle ->
+            val value = bundle.getString(DialogEditTextFragment.EDIT_TEXT_VALUE) ?: ""
+            recipe?.let { viewModel.updateRecipeName(it, value) }
+        }
+
+        setFragmentResultListener(INSERT_ITEM_KEY) { _, bundle ->
+            val value = bundle.getString(DialogEditTextFragment.EDIT_TEXT_VALUE) ?: ""
+            if (itemToEdit != null) {
                 if (typeInsert == "INGREDIENT") {
-                    viewModel.updateIngredient(itemToEdit!!.copy(name = name))
+                    viewModel.updateIngredient(itemToEdit!!.copy(name = value))
                 } else {
-                    viewModel.updatePrepareMode(itemToEdit!!.copy(name = name))
+                    viewModel.updatePrepareMode(itemToEdit!!.copy(name = value))
                 }
                 itemToEdit = null
             } else {
-                viewModel.insertIngredientsOrPrepareMode(
-                    typeInsert = typeInsert,
-                    name = name,
-                    idRecipe = args.idRecipe
-                )
+                viewModel.insertIngredientsOrPrepareMode(typeInsert, value, args.idRecipe)
             }
         }
 
         ingredientsAdapter.edit = { item ->
-            showDialogEditIngredient(item)
+            itemToEdit = item
+            typeInsert = "INGREDIENT"
+            DialogEditTextFragment.show(
+                title = getString(R.string.label_edit_ingredient),
+                placeHolderText = getString(R.string.label_item_description),
+                value = item.name,
+                requestKey = INSERT_ITEM_KEY,
+                fragmentManager = parentFragmentManager
+            )
         }
 
-        ingredientsAdapter.remove = { item ->
-            viewModel.removeIngredient(item)
-        }
+        ingredientsAdapter.remove = { item -> viewModel.removeIngredient(item) }
 
         prepareModeAdapter.edit = { item ->
-            showDialogEditPrepareMode(item)
+            itemToEdit = item
+            typeInsert = "PREPARE_MODE"
+            DialogEditTextFragment.show(
+                title = getString(R.string.label_edit_prepare_mode),
+                placeHolderText = getString(R.string.label_item_description),
+                value = item.name,
+                requestKey = INSERT_ITEM_KEY,
+                fragmentManager = parentFragmentManager
+            )
         }
 
-        prepareModeAdapter.remove = { item ->
-            viewModel.removePrepareMode(item)
-        }
+        prepareModeAdapter.remove = { item -> viewModel.removePrepareMode(item) }
     }
 
     private fun observe() {
@@ -165,71 +206,50 @@ class SecondFragment : Fragment() {
                         binding.pbLoading.isVisible = true
                         binding.rvConcat.isVisible = false
                     }
-
                     is ItemListState.Error -> {
                         binding.pbLoading.isVisible = false
                         binding.rvConcat.isVisible = true
-                        Snackbar.make(binding.root, "Ocorreu um erro ao carregar os detalhes.", Snackbar.LENGTH_LONG).show()
+                        Snackbar.make(binding.root, "Erro ao carregar detalhes.", Snackbar.LENGTH_LONG).show()
                     }
-
                     is ItemListState.Success -> {
                         binding.pbLoading.isVisible = false
                         binding.rvConcat.isVisible = true
-
                         recipe = it.recipe
                         (activity as? AppCompatActivity)?.supportActionBar?.title = recipe?.name
                         binding.ivRecipeImageDetail.load(recipe?.image)
-
+                        binding.tvRecipeCategory.text = recipe?.category
                         ingredientsAdapter.submitList(it.ingredients)
                         prepareModeAdapter.submitList(it.prepareMode)
                     }
                 }
             }
+        viewModel.allCategories.observe(viewLifecycleOwner) {}
     }
 
     private fun setupAdapter() {
-        val ingredientsHeaderAdapter = HeaderAdapter(getString(R.string.label_ingredients)) { showDialogNewIngredient() }
-        val prepareModeHeaderAdapter = HeaderAdapter(getString(R.string.label_prepare_mode)) { showDialogNewPrepareMode() }
-        binding.rvConcat.adapter = ConcatAdapter(ingredientsHeaderAdapter, ingredientsAdapter, prepareModeHeaderAdapter, prepareModeAdapter)
+        val ingredientsHeader = HeaderAdapter(getString(R.string.label_ingredients)) { showDialogNewIngredient() }
+        val prepareHeader = HeaderAdapter(getString(R.string.label_prepare_mode)) { showDialogNewPrepareMode() }
+        binding.rvConcat.adapter = ConcatAdapter(ingredientsHeader, ingredientsAdapter, prepareHeader, prepareModeAdapter)
     }
 
     private fun showDialogNewIngredient() {
         typeInsert = "INGREDIENT"
+        itemToEdit = null
         DialogEditTextFragment.show(
             title = getString(R.string.label_new_ingredient),
             placeHolderText = getString(R.string.label_item_description),
+            requestKey = INSERT_ITEM_KEY,
             fragmentManager = parentFragmentManager
         )
     }
-
-    private fun showDialogEditIngredient(item: ItemListModel) {
-        itemToEdit = item
-        typeInsert = "INGREDIENT"
-        DialogEditTextFragment.show(
-            title = getString(R.string.label_edit_ingredient),
-            placeHolderText = getString(R.string.label_item_description),
-            value = item.name,
-            fragmentManager = parentFragmentManager
-        )
-    }
-
 
     private fun showDialogNewPrepareMode() {
         typeInsert = "PREPARE_MODE"
+        itemToEdit = null
         DialogEditTextFragment.show(
             title = getString(R.string.label_new_prepare_mode),
             placeHolderText = getString(R.string.label_item_description),
-            fragmentManager = parentFragmentManager
-        )
-    }
-
-    private fun showDialogEditPrepareMode(item: ItemListModel) {
-        itemToEdit = item
-        typeInsert = "PREPARE_MODE"
-        DialogEditTextFragment.show(
-            title = getString(R.string.label_edit_prepare_mode),
-            placeHolderText = getString(R.string.label_item_description),
-            value = item.name,
+            requestKey = INSERT_ITEM_KEY,
             fragmentManager = parentFragmentManager
         )
     }
