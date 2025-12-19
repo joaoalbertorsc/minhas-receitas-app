@@ -6,6 +6,7 @@ import androidx.navigation.findNavController
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
+import androidx.navigation.ui.setupWithNavController
 import me.dio.minhasreceitasapp.R
 import me.dio.minhasreceitasapp.databinding.ActivityMainBinding
 
@@ -23,8 +24,20 @@ class MainActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
 
         val navController = findNavController(R.id.nav_host_fragment_content_main)
-        appBarConfiguration = AppBarConfiguration(navController.graph)
+        
+        appBarConfiguration = AppBarConfiguration(
+            setOf(R.id.firstFragment, R.id.favoritesFragment)
+        )
         setupActionBarWithNavController(navController, appBarConfiguration)
+        
+        binding.bottomNavigation.setupWithNavController(navController)
+
+        binding.bottomNavigation.setOnItemSelectedListener { item ->
+            if (item.itemId != navController.currentDestination?.id) {
+                navController.navigate(item.itemId)
+            }
+            true
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
