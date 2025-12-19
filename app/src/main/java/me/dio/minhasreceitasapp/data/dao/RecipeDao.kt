@@ -1,4 +1,4 @@
-package me.dio.recipelist.data.dao
+package me.dio.minhasreceitasapp.data.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
@@ -14,14 +14,32 @@ import me.dio.minhasreceitasapp.data.entity.Recipe
 
 @Dao
 interface RecipeDao {
-    @Query("SELECT * FROM recipe")
+    @Query("SELECT * FROM recipe ORDER BY name ASC")
     fun getAll(): Flow<List<Recipe>>
+
+    @Query("SELECT * FROM recipe WHERE isFavorite = 1 ORDER BY name ASC")
+    fun getFavorites(): Flow<List<Recipe>>
+
+    @Query("SELECT * FROM recipe WHERE category = :category ORDER BY name ASC")
+    fun getByCategory(category: String): Flow<List<Recipe>>
+
+    @Query("SELECT * FROM recipe WHERE isFavorite = 1 AND category = :category ORDER BY name ASC")
+    fun getFavoritesByCategory(category: String): Flow<List<Recipe>>
+
+    @Query("SELECT DISTINCT category FROM recipe WHERE category != '' ORDER BY category ASC")
+    fun getUsedCategories(): Flow<List<String>>
+
+    @Query("SELECT DISTINCT category FROM recipe WHERE category != '' AND isFavorite = 1 ORDER BY category ASC")
+    fun getUsedCategoriesInFavorites(): Flow<List<String>>
 
     @Insert
     fun insert(recipe: Recipe)
 
     @Update
     fun update(recipe: Recipe)
+
+    @Delete
+    fun delete(recipe: Recipe)
 
     @Insert
     fun insert(ingredient: Ingredient)
