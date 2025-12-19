@@ -8,6 +8,13 @@
     <string name="next">Next</string>
     <string name="previous">Previous</string>
 
+    <string name="label_menu_recipes">Receitas</string>
+    <string name="label_menu_favorites">Favoritos</string>
+    <string name="action_delete">Excluir</string>
+
+    <string name="title_delete_confirmation">Confirmar exclusão</string>
+    <string name="message_delete_confirmation">Tem certeza que deseja excluir esta receita?</string>
+
     <string name="hello_first_fragment">Hello first fragment</string>
     <string name="hello_second_fragment">Hello second fragment. Arg: %1$s</string>
     <string name="label_ingredients">Ingredientes</string>
