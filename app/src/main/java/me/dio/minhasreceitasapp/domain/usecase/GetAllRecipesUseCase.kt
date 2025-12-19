@@ -2,7 +2,7 @@ package me.dio.minhasreceitasapp.domain.usecase
 
 import me.dio.minhasreceitasapp.domain.repository.RecipeRepository
 
-class GetAllRecipesUseCase constructor(
+class GetAllRecipesUseCase (
     private val repository: RecipeRepository
 ) {
     operator fun invoke() = repository.getAll()
