@@ -1,4 +1,4 @@
-# [bootcamp challenge] Minhas Receitas App
+# [bootcamp challenge] Receitas App
 
 **Minhas Receitas App** is an Android application designed to help users manage and discover cooking recipes. Whether you're a beginner or an experienced chef, this app provides a structured way to view ingredients and preparation steps for your favorite dishes.
 
